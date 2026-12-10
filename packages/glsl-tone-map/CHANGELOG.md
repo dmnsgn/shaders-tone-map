@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+# [3.0.0](https://github.com/dmnsgn/shaders-tone-map/compare/glsl-tone-map%40v2.3.1...glsl-tone-map%40v3.0.0) (2026-12-10)
+
 ## [2.3.1](https://github.com/dmnsgn/shaders-tone-map/compare/glsl-tone-map@v2.3.0...glsl-tone-map@v2.3.1) (2026-08-28)
 
 

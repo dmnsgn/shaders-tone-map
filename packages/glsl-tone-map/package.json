@@ -1,6 +1,6 @@
 {
   "name": "glsl-tone-map",
-  "version": "2.3.1",
+  "version": "3.0.0",
   "description": "A collection of tone mapping functions available both as ES modules strings and as GLSL files for use with glslify.",
   "keywords": [
     "glsl",
@@ -51,10 +51,10 @@
   },
   "main": "./index.js",
   "types": "./types/index.d.ts",
+  "packageManager": "npm@11.12.1",
   "engines": {
     "node": ">=26.0.0",
     "npm": ">=10.5.1",
     "snowdev": ">=3.0.0-alpha.6"
-  },
-  "packageManager": "npm@11.12.1"
+  }
 }
