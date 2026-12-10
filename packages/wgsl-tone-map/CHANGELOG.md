@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+# [2.0.0](https://github.com/dmnsgn/shaders-tone-map/compare/wgsl-tone-map%40v1.0.1...wgsl-tone-map%40v2.0.0) (2026-12-10)
+
 ## [1.0.1](https://github.com/dmnsgn/shaders-tone-map/compare/wgsl-tone-map@v1.0.0...wgsl-tone-map@v1.0.1) (2026-08-28)
 
 
