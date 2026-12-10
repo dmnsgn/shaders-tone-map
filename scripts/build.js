@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { operators, packages, packageUrl } from "./packages.js";
+import { entryPoints, operators, packages, packageUrl } from "./packages.js";
 
 // glslify resolves an operator through an explicit export pragma. WGSL has no
 // equivalent, so those files stay a verbatim mirror of the module string.
@@ -16,19 +16,23 @@ const footer = {
 for (const language of Object.keys(packages)) {
   const dirUrl = packageUrl(language);
   const dir = fileURLToPath(dirUrl);
-  const names = operators(language);
+  let count = 0;
 
-  for (const name of names) {
+  for (const name of operators(language)) {
     const { default: source } = await import(
       new URL(`${name}.${language}.js`, dirUrl)
     );
-    const pragma = footer[language](name);
 
-    writeFileSync(
-      `${dir}${name}.${language}`,
-      `${pragma ? source.replace(/\s*$/, "") : source}${pragma}`,
-    );
+    for (const entryPoint of entryPoints(language, name, source)) {
+      const pragma = footer[language](entryPoint);
+
+      writeFileSync(
+        `${dir}${entryPoint}.${language}`,
+        `${pragma ? source.replace(/\s*$/, "") : source}${pragma}`,
+      );
+      count++;
+    }
   }
 
-  console.log(`${names.length} .${language} files`);
+  console.log(`${count} .${language} files`);
 }

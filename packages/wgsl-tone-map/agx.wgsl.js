@@ -1,93 +1,71 @@
-export default /* wgsl */ `// Missing Deadlines (Benjamin Wrensch): https://iolite-engine.com/blog_posts/minimal_agx_implementation
-// Filament: https://github.com/google/filament/blob/main/filament/src/ToneMapper.cpp#L263
-// https://github.com/EaryChow/AgX_LUT_Gen/blob/main/AgXBaseRec2020.py
+export default /* wgsl */ `// AgX by Troy Sobotka, as configured by EaryChow for Blender: https://github.com/EaryChow/AgX_LUT_Gen
+// Godot's approximation: https://github.com/godotengine/godot/blob/master/servers/rendering/renderer_rd/shaders/effects/tonemap.glsl
+// MIT License, Copyright (c) 2014-present Godot Engine contributors
 
-// Three.js: https://github.com/mrdoob/three.js/blob/4993e3af579a27cec950401b523b6e796eab93ec/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js#L79-L89
-// Matrices for rec 2020 <> rec 709 color space conversion
-// matrix provided in row-major order so it has been transposed
-// https://www.itu.int/pub/R-REP-BT.2407-2017
-const LINEAR_REC2020_TO_LINEAR_SRGB = mat3x3f(
-  1.6605, -0.1246, -0.0182,
-  -0.5876, 1.1329, -0.1006,
-  -0.0728, -0.0083, 1.1187
-);
-
-const LINEAR_SRGB_TO_LINEAR_REC2020 = mat3x3f(
-  0.6274, 0.0691, 0.0164,
-  0.3293, 0.9195, 0.0880,
-  0.0433, 0.0113, 0.8956
-);
-
-// Converted to column major from blender: https://github.com/blender/blender/blob/fc08f7491e7eba994d86b610e5ec757f9c62ac81/release/datafiles/colormanagement/config.ocio#L358
+// Combined Rec. 709 to Rec. 2020 and Blender AgX inset matrices
 const AgXInsetMatrix = mat3x3f(
-  0.856627153315983, 0.137318972929847, 0.11189821299995,
-  0.0951212405381588, 0.761241990602591, 0.0767994186031903,
-  0.0482516061458583, 0.101439036467562, 0.811302368396859
+  0.544814746488245, 0.140416948464053, 0.0888104196149096,
+  0.373787398372697, 0.754137554567394, 0.178871756420858,
+  0.0813978551390581, 0.105445496968552, 0.732317823964232
 );
 
-// Converted to column major and inverted from https://github.com/EaryChow/AgX_LUT_Gen/blob/ab7415eca3cbeb14fd55deb1de6d7b2d699a1bb9/AgXBaseRec2020.py#L25
-// https://github.com/google/filament/blob/bac8e58ee7009db4d348875d274daf4dd78a3bd1/filament/src/ToneMapper.cpp#L273-L278
+// Combined inverse AgX outset and Rec. 2020 to Rec. 709 matrices
 const AgXOutsetMatrix = mat3x3f(
-  1.1271005818144368, -0.1413297634984383, -0.14132976349843826,
-  -0.11060664309660323, 1.157823702216272, -0.11060664309660294,
-  -0.016493938717834573, -0.016493938717834257, 1.2519364065950405
+  1.96488741169489, -0.299313364904742, -0.164352742528393,
+  -0.855988495690215, 1.32639796461980, -0.238183969428088,
+  -0.108898916004672, -0.0270845997150571, 1.40253671195648
 );
 
-const AgxMinEv: f32 = -12.47393;
-const AgxMaxEv: f32 = 4.026069;
+// allenwp tonemapping curve: https://allenwp.com/blog/2025/05/29/allenwp-tonemapping-curve/
+// MIT License, Copyright (c) 2025 Allen Pestaluky
+fn agxCurve(color: vec3f, peak: f32) -> vec3f {
+  const contrast: f32 = 1.25; // Approximately Blender's
+  const crossoverPoint: f32 = 0.18; // Middle gray: nothing below depends on peak
+  let highClip = 16.29 * peak; // Input mapped to peak
+  let x = min(color, vec3f(highClip)); // Infinity would turn into NaN
 
-// Sample usage
-fn agxCdl(inputColor: vec3f, slope: vec3f, offset: vec3f, power: vec3f, saturation: f32) -> vec3f {
-  var color = LINEAR_SRGB_TO_LINEAR_REC2020 * inputColor; // From three.js
+  let toeA = (1.0 / crossoverPoint - 1.0) * pow(crossoverPoint, contrast);
+  let slopeDenom = pow(crossoverPoint, contrast) + toeA;
+  let slope = (contrast * pow(crossoverPoint, contrast - 1.0) * toeA) / (slopeDenom * slopeDenom);
+  let shoulderMax = peak - crossoverPoint;
+  let w = (highClip - crossoverPoint) * (highClip - crossoverPoint) / shoulderMax * slope;
 
-  // 1. agx()
-  // Input transform (inset)
-  color = AgXInsetMatrix * color;
+  // Reinhard-like shoulder
+  let s = x - crossoverPoint;
+  let slopeS = slope * s;
+  let shoulder = slopeS * (1.0 + s / w) / (1.0 + slopeS / shoulderMax) + crossoverPoint;
 
-  color = max(color, vec3f(1e-10)); // From Filament: avoid 0 or negative numbers for log2
+  // Sigmoid power function toe
+  let t = pow(x, vec3f(contrast));
+  let toe = t / (t + toeA);
 
-  // Log2 space encoding
-  color = clamp(log2(color), vec3f(AgxMinEv), vec3f(AgxMaxEv));
-  color = (color - AgxMinEv) / (AgxMaxEv - AgxMinEv);
+  return min(mix(toe, shoulder, step(vec3f(crossoverPoint), x)), vec3f(peak));
+}
 
-  color = clamp(color, vec3f(0.0), vec3f(1.0)); // From Filament
+// peak is the brightest value of the display, 1 being reference white
+fn agxHdr(color: vec3f, peak: f32) -> vec3f {
+  let mapped = agxCurve(AgXInsetMatrix * max(color, vec3f(0.0)), peak);
 
-  // Apply sigmoid function approximation
-  // Mean error^2: 3.6705141e-06
-  let x2 = color * color;
-  let x4 = x2 * x2;
-  color = 15.5      * x4 * x2
-          - 40.14   * x4 * color
-          + 31.96   * x4
-          - 6.868   * x2 * color
-          + 0.4298  * x2
-          + 0.1191  * color
-          - 0.00232;
-
-  // 2. agxLook()
-  color = pow(color * slope + offset, power);
-  const lw = vec3f(0.2126, 0.7152, 0.0722);
-  let luma = dot(color, lw);
-  color = luma + saturation * (color - luma);
-
-  // 3. agxEotf()
-  // Inverse input transform (outset)
-  color = AgXOutsetMatrix * color;
-
-  // sRGB IEC 61966-2-1 2.2 Exponent Reference EOTF Display
-  // NOTE: We're linearizing the output here. Comment/adjust when
-  // *not* using a sRGB render target
-  color = pow(max(vec3f(0.0), color), vec3f(2.2)); // From filament: max()
-
-  color = LINEAR_REC2020_TO_LINEAR_SRGB * color; // From three.js
   // Gamut mapping. Simple clamp for now.
-  color = clamp(color, vec3f(0.0), vec3f(1.0));
-
-  return color;
+  return clamp(AgXOutsetMatrix * mapped, vec3f(0.0), vec3f(peak));
 }
 
 fn agx(color: vec3f) -> vec3f {
-  return agxCdl(color, vec3f(1.0), vec3f(0.0), vec3f(1.0), 1.0);
+  return agxHdr(color, 1.0);
+}
+
+// Looks: https://iolite-engine.com/blog_posts/minimal_agx_implementation
+fn agxCdl(color: vec3f, slope: vec3f, offset: vec3f, power: vec3f, saturation: f32) -> vec3f {
+  var mapped = agxCurve(AgXInsetMatrix * max(color, vec3f(0.0)), 1.0);
+
+  // Applied to the display encoding, AgX's being a 2.4 exponent
+  mapped = pow(mapped, vec3f(1.0 / 2.4));
+  mapped = pow(max(mapped * slope + offset, vec3f(0.0)), power);
+  let luma = dot(mapped, vec3f(0.2126, 0.7152, 0.0722));
+  mapped = luma + saturation * (mapped - luma);
+  mapped = pow(max(mapped, vec3f(0.0)), vec3f(2.4));
+
+  return clamp(AgXOutsetMatrix * mapped, vec3f(0.0), vec3f(1.0));
 }
 
 fn agxGolden(color: vec3f) -> vec3f {

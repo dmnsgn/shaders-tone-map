@@ -10,6 +10,8 @@
     "tone",
     "agx",
     "neutral",
+    "gt7",
+    "hdr",
     "aces",
     "hejl",
     "uncharted",
@@ -51,8 +53,9 @@
   "main": "./index.js",
   "types": "./types/index.d.ts",
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=26.0.0",
     "npm": ">=10.5.1",
-    "snowdev": ">=3.0.0-alpha.1"
-  }
+    "snowdev": ">=3.0.0-alpha.6"
+  },
+  "packageManager": "npm@11.12.1"
 }

@@ -14,7 +14,7 @@ A collection of tone mapping functions available both as ES modules strings and 
 
 Looking for WebGL? See [glsl-tone-map](https://github.com/dmnsgn/shaders-tone-map/tree/main/packages/glsl-tone-map), which ships the same operators in GLSL.
 
-![Response curves for the thirteen tone mapping operators, linear input against linear output](https://raw.githubusercontent.com/dmnsgn/shaders-tone-map/main/screenshot.svg)
+![Response curves for the fourteen tone mapping operators, linear input against linear output, and for the HDR versions on a 1000 nits display](https://raw.githubusercontent.com/dmnsgn/shaders-tone-map/main/screenshot.svg)
 
 [![paypal](https://img.shields.io/badge/donate-paypal-informational?logo=paypal)](https://paypal.me/dmnsgn)
 [![coinbase](https://img.shields.io/badge/donate-coinbase-informational?logo=coinbase)](https://commerce.coinbase.com/checkout/56cbdf28-e323-48d8-9c98-7019e72c97f3)
@@ -41,6 +41,7 @@ ${wgslToneMap.NEUTRAL}
 ${wgslToneMap.ACES}
 ${wgslToneMap.ACES_HILL}
 ${wgslToneMap.FILMIC}
+${wgslToneMap.GT7}
 ${wgslToneMap.HEJL}
 ${wgslToneMap.LOTTES}
 ${wgslToneMap.REINHARD}
@@ -54,10 +55,13 @@ ${wgslToneMap.UNREAL}
 fn main() -> @location(0) vec4f {
   // ...
   color = vec4f(agx(color.rgb), color.a);
+  color = vec4f(agxHdr(color.rgb, peak), color.a);
   color = vec4f(neutral(color.rgb), color.a);
   color = vec4f(aces(color.rgb), color.a);
   color = vec4f(acesHill(color.rgb), color.a);
   color = vec4f(filmic(color.rgb), color.a);
+  color = vec4f(gt7(color.rgb), color.a);
+  color = vec4f(gt7Hdr(color.rgb, peak), color.a);
   color = vec4f(hejl(color.rgb), color.a);
   color = vec4f(lottes(color.rgb), color.a);
   color = vec4f(reinhard(color.rgb), color.a);

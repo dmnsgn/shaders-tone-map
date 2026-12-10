@@ -12,3 +12,11 @@ export const operators = (language) =>
   readdirSync(fileURLToPath(packageUrl(language)))
     .filter((file) => file.endsWith(`.${language}.js`))
     .map((file) => file.replace(`.${language}.js`, ""));
+
+// HDR versions live in their operator's module and are named after it.
+export const hasHdr = (name, source) => source.includes(` ${name}Hdr(`);
+
+// glslify exports a single function per file, so an HDR version gets its own.
+// WGSL has no exports: one file gives access to everything.
+export const entryPoints = (language, name, source) =>
+  language === "glsl" && hasHdr(name, source) ? [name, `${name}Hdr`] : [name];

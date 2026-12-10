@@ -3,6 +3,7 @@ export { default as ACES_HILL } from "./acesHill.glsl.js";
 export { default as AGX } from "./agx.glsl.js";
 export { default as HEJL } from "./hejl.glsl.js";
 export { default as FILMIC } from "./filmic.glsl.js";
+export { default as GT7 } from "./gt7.glsl.js";
 export { default as LOTTES } from "./lottes.glsl.js";
 export { default as NEUTRAL } from "./neutral.glsl.js";
 export { default as REINHARD } from "./reinhard.glsl.js";

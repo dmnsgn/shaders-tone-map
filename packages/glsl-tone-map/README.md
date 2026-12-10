@@ -14,7 +14,7 @@ A collection of tone mapping functions available both as ES modules strings and 
 
 Looking for WebGPU? See [wgsl-tone-map](https://github.com/dmnsgn/shaders-tone-map/tree/main/packages/wgsl-tone-map), which ships the same operators in WGSL.
 
-![Response curves for the thirteen tone mapping operators, linear input against linear output](https://raw.githubusercontent.com/dmnsgn/shaders-tone-map/main/screenshot.svg)
+![Response curves for the fourteen tone mapping operators, linear input against linear output, and for the HDR versions on a 1000 nits display](https://raw.githubusercontent.com/dmnsgn/shaders-tone-map/main/screenshot.svg)
 
 [![paypal](https://img.shields.io/badge/donate-paypal-informational?logo=paypal)](https://paypal.me/dmnsgn)
 [![coinbase](https://img.shields.io/badge/donate-coinbase-informational?logo=coinbase)](https://commerce.coinbase.com/checkout/56cbdf28-e323-48d8-9c98-7019e72c97f3)
@@ -39,6 +39,7 @@ ${glslToneMap.NEUTRAL}
 ${glslToneMap.ACES}
 ${glslToneMap.ACES_HILL}
 ${glslToneMap.FILMIC}
+${glslToneMap.GT7}
 ${glslToneMap.HEJL}
 ${glslToneMap.LOTTES}
 ${glslToneMap.REINHARD}
@@ -51,10 +52,13 @@ ${glslToneMap.UNREAL}
 void main() {
   // ...
   color.rgb = agx(color.rgb);
+  color.rgb = agxHdr(color.rgb, peak);
   color.rgb = neutral(color.rgb);
   color.rgb = aces(color.rgb);
   color.rgb = acesHill(color.rgb);
   color.rgb = filmic(color.rgb);
+  color.rgb = gt7(color.rgb);
+  color.rgb = gt7Hdr(color.rgb, peak);
   color.rgb = hejl(color.rgb);
   color.rgb = lottes(color.rgb);
   color.rgb = reinhard(color.rgb);
@@ -72,10 +76,13 @@ Each operator also ships as a plain `.glsl` file (eg. `glsl-tone-map/aces.glsl`)
 
 ```glsl
 #pragma glslify: agx = require(glsl-tone-map/agx)
+#pragma glslify: agxHdr = require(glsl-tone-map/agxHdr)
 #pragma glslify: neutral = require(glsl-tone-map/neutral)
 #pragma glslify: aces = require(glsl-tone-map/aces)
 #pragma glslify: acesHill = require(glsl-tone-map/acesHill)
 #pragma glslify: filmic = require(glsl-tone-map/filmic)
+#pragma glslify: gt7 = require(glsl-tone-map/gt7)
+#pragma glslify: gt7Hdr = require(glsl-tone-map/gt7Hdr)
 #pragma glslify: hejl = require(glsl-tone-map/hejl)
 #pragma glslify: lottes = require(glsl-tone-map/lottes)
 #pragma glslify: reinhard = require(glsl-tone-map/reinhard)
@@ -88,10 +95,13 @@ Each operator also ships as a plain `.glsl` file (eg. `glsl-tone-map/aces.glsl`)
 void main() {
   // ...
   color.rgb = agx(color.rgb);
+  color.rgb = agxHdr(color.rgb, peak);
   color.rgb = neutral(color.rgb);
   color.rgb = aces(color.rgb);
   color.rgb = acesHill(color.rgb);
   color.rgb = filmic(color.rgb);
+  color.rgb = gt7(color.rgb);
+  color.rgb = gt7Hdr(color.rgb, peak);
   color.rgb = hejl(color.rgb);
   color.rgb = lottes(color.rgb);
   color.rgb = reinhard(color.rgb);

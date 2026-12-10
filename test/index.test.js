@@ -6,7 +6,12 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { operators, packages, packageUrl } from "../scripts/packages.js";
+import {
+  entryPoints,
+  operators,
+  packages,
+  packageUrl,
+} from "../scripts/packages.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -28,8 +33,22 @@ const run = (command, args, input) => {
 // resolves stdin relative to the cwd. It concatenates without parsing, so this
 // covers the require paths and the export pragmas only; "GLSL compiles" below
 // is what rejects invalid shader code.
-test("glslify resolves every operator", () => {
-  const names = operators("glsl");
+test("glslify resolves every operator", async () => {
+  const operatorNames = operators("glsl");
+  const names = (
+    await Promise.all(
+      operatorNames.map(async (name) => {
+        const { default: source } = await import(
+          new URL(`${name}.glsl.js`, packageUrl("glsl"))
+        );
+        return entryPoints("glsl", name, source);
+      }),
+    )
+  ).flat();
+  const call = (name) =>
+    operatorNames.includes(name)
+      ? `${name}(gl_FragColor.rgb)`
+      : `${name}(gl_FragColor.rgb, 4.0)`;
   const require = (name) =>
     `#pragma glslify: ${name} = require(./packages/${packages.glsl}/${name})`;
 
@@ -39,7 +58,7 @@ test("glslify resolves every operator", () => {
     `${names.map(require).join("\n")}
 
 void main() {
-${names.map((name) => `  gl_FragColor.rgb = ${name}(gl_FragColor.rgb);`).join("\n")}
+${names.map((name) => `  gl_FragColor.rgb = ${call(name)};`).join("\n")}
 }`,
   );
 
@@ -60,15 +79,18 @@ for (const language of Object.keys(packages)) {
       const { default: source } = await import(
         new URL(`${name}.${language}.js`, dirUrl)
       );
-      const file = readFileSync(`${dir}${name}.${language}`, "utf8").replace(
-        /#pragma glslify: export\(\w+\)\s*$/,
-        "",
-      );
-      // Surrounding blank lines differ freely between the two, the code must not.
-      assert.ok(
-        file.trim() === source.trim(),
-        `${name}.${language} is out of sync with ${name}.${language}.js`,
-      );
+
+      for (const entryPoint of entryPoints(language, name, source)) {
+        const file = readFileSync(
+          `${dir}${entryPoint}.${language}`,
+          "utf8",
+        ).replace(`#pragma glslify: export(${entryPoint})`, "");
+        // Surrounding blank lines differ freely between the two, the code must not.
+        assert.ok(
+          file.trim() === source.trim(),
+          `${entryPoint}.${language} is out of sync with ${name}.${language}.js`,
+        );
+      }
     }
   });
 }
